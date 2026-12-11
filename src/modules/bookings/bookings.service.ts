@@ -14,6 +14,8 @@ import { UpdateBookingDto } from './dto/update-booking.dto';
 import { Booking } from './entities/booking.entity';
 import { generateCode } from 'src/common/helpers/utils';
 import { QueryBookingDto } from './dto/query-booking.dto';
+import { QueryDemandsDto } from './dto/query-demands.dto';
+import { DemandItemDto } from './dto/dto';
 
 @Injectable()
 export class BookingsService {
@@ -223,6 +225,18 @@ export class BookingsService {
       return DataRes.success(bookings);
     } catch (error) {
       return DataRes.failed(ErrorMes.BOOKING_GET_LIST);
+    }
+  }
+
+  async getDemands(
+    query: QueryDemandsDto,
+  ): Promise<DataRes<PageDto<DemandItemDto>>> {
+    try {
+      const demands = await this.bookingsRepository.getDemands(query);
+
+      return DataRes.success(demands);
+    } catch (error) {
+      return DataRes.failed(ErrorMes.DEMANDS_GET_LIST);
     }
   }
 

@@ -33,6 +33,7 @@ export const PERMISSIONS = {
     update: { key: 'bookings:update', roles: ADMIN },
     delete: { key: 'bookings:delete', roles: ADMIN },
     manage_commission: { key: 'bookings:manage_commission', roles: ADMIN },
+    demands: { key: 'bookings:demands', roles: ADMIN_SALE },
   },
   rentals: {
     my_boarding_houses: { key: 'rentals:my_boarding_houses', roles: ADMIN_SALE_OWNER_BROKER },

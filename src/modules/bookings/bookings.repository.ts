@@ -8,6 +8,8 @@ import { QueryCTVBookingDto } from './dto/query-ctv-booking.dto';
 import { QueryMyBookingDto } from './dto/query-my-booking.dto';
 import { Booking } from './entities/booking.entity';
 import { QueryBookingDto } from './dto/query-booking.dto';
+import { QueryDemandsDto } from './dto/query-demands.dto';
+import { DemandItemDto } from './dto/dto';
 
 
 @Injectable()
@@ -172,7 +174,6 @@ export class BookingsRepository {
 
 
     // CUSTOMER
-
     async getMyBookingsByPhone(
         phone: string,
         query: QueryMyBookingDto,
@@ -308,6 +309,56 @@ export class BookingsRepository {
 
         return new PageDto(
             entities,
+            new PageMetaDto({
+                itemCount,
+                pageOptionsDto: query,
+            }),
+        );
+    }
+
+    // admin, sales
+    async getDemands(
+        query: QueryDemandsDto,
+    ): Promise<PageDto<DemandItemDto>> {
+        const qb = this.repo
+            .createQueryBuilder('booking')
+            .select([
+                'booking.id',
+                'booking.booking_code',
+                'booking.customer_note',
+                'booking.viewing_at',
+            ])
+            .where('booking.status = :status', {
+                status: BookingStatus.Request,
+            });
+
+        if (query.key_search) {
+            qb.andWhere(
+                `(
+                booking.customer_note ILIKE :q
+                OR booking.booking_code ILIKE :q
+            )`,
+                { q: `%${query.key_search}%` },
+            );
+        }
+
+        qb.orderBy('booking.viewing_at', 'ASC');
+
+        if (query.is_pagin !== false) {
+            qb.skip(getSkip(query.page, query.size))
+                .take(query.size);
+        }
+
+        const [entities, itemCount] = await qb.getManyAndCount();
+
+        const items: DemandItemDto[] = entities.map((b) => ({
+            booking_code: b.booking_code,
+            customer_note: b.customer_note ?? null,
+            viewing_at: b.viewing_at,
+        }));
+
+        return new PageDto(
+            items,
             new PageMetaDto({
                 itemCount,
                 pageOptionsDto: query,

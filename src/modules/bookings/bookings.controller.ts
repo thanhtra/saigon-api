@@ -13,7 +13,6 @@ import {
 import {
   DataRes,
   PageDto,
-  PageOptionsDto,
 } from 'src/common/dtos/respones.dto';
 import { PERMISSIONS } from 'src/config/permissions';
 
@@ -33,6 +32,7 @@ import { UpdateBookingDto } from './dto/update-booking.dto';
 import { Booking } from './entities/booking.entity';
 import { QueryCTVBookingDto } from './dto/query-ctv-booking.dto';
 import { QueryBookingDto } from './dto/query-booking.dto';
+import { QueryDemandsDto } from './dto/query-demands.dto';
 
 @Controller('bookings')
 export class BookingsController {
@@ -70,6 +70,15 @@ export class BookingsController {
       user.phone,
       query,
     );
+  }
+
+  @Get('customer/demands')
+  @Auth(PERMISSIONS.bookings.demands)
+  getDemands(
+    @CurrentUser() user: User,
+    @Query() query: QueryDemandsDto,
+  ) {
+    return this.bookingsService.getDemands(query);
   }
 
   /* ======================================================

@@ -4,7 +4,7 @@ export const ErrorMes = {
     BOOKING_GET_LIST: 'Lấy danh sách lịch xem phòng thất bại',
     BOOKING_UPDATE: 'Cập nhật lịch xem phòng thất bại',
     BOOKING_REMOVE: 'Xóa lịch xem phòng thất bại',
-
+    DEMANDS_GET_LIST: 'Lấy danh sách nhu cầu thất bại',
 
     SYSTEM_ERROR: "Lỗi hệ thống!",
     GET_ALL: "Lỗi lấy nhiều",
