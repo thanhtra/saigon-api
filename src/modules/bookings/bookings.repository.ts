@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { PageDto, PageMetaDto, PageOptionsDto } from 'src/common/dtos/respones.dto';
+import { PageDto, PageMetaDto } from 'src/common/dtos/respones.dto';
 import { BookingStatus, UploadDomain } from 'src/common/helpers/enum';
 import { getSkip } from 'src/common/helpers/utils';
 import { Repository } from 'typeorm';
 import { QueryCTVBookingDto } from './dto/query-ctv-booking.dto';
 import { QueryMyBookingDto } from './dto/query-my-booking.dto';
 import { Booking } from './entities/booking.entity';
+import { QueryBookingDto } from './dto/query-booking.dto';
 
 
 @Injectable()
@@ -35,7 +36,7 @@ export class BookingsRepository {
     }
 
     async getBookings(
-        pageOptionsDto: PageOptionsDto,
+        query: QueryBookingDto
     ): Promise<PageDto<Booking>> {
         const qb = this.repo
             .createQueryBuilder('booking')
@@ -52,14 +53,24 @@ export class BookingsRepository {
             .leftJoinAndSelect('rental.collaborator', 'owner')
             .leftJoinAndSelect('owner.user', 'owner_user');
 
-        if (pageOptionsDto.key_search) {
+        if (query.status) {
+            qb.andWhere('booking.status = :status', {
+                status: query.status,
+            });
+        }
+
+        if (query.key_search) {
             qb.andWhere(
                 `
+            (
                 booking.customer_name ILIKE :q
+                OR booking.booking_code ILIKE :q
                 OR booking.customer_phone ILIKE :q
                 OR booking.referrer_phone ILIKE :q
-                `,
-                { q: `%${pageOptionsDto.key_search}%` },
+                OR booking.customer_note ILIKE :q
+            )
+            `,
+                { q: `%${query.key_search.trim()}%` },
             );
         }
 
@@ -73,7 +84,8 @@ export class BookingsRepository {
                 WHEN :movedIn THEN 5
                 WHEN :noShow THEN 6
                 WHEN :cancelled THEN 7
-                ELSE 8
+                WHEN :request THEN 8
+                ELSE 9
             END
             `,
             'status_priority',
@@ -85,6 +97,7 @@ export class BookingsRepository {
             movedIn: BookingStatus.MovedIn,
             noShow: BookingStatus.NoShow,
             cancelled: BookingStatus.Cancelled,
+            request: BookingStatus.Request
         });
 
         qb.addSelect(
@@ -109,13 +122,12 @@ export class BookingsRepository {
             ],
         });
 
-
         qb.orderBy('status_priority', 'ASC')
             .addOrderBy('viewing_distance', 'ASC', 'NULLS LAST')
             .addOrderBy('booking.updatedAt', 'DESC');
 
-        qb.skip(getSkip(pageOptionsDto.page, pageOptionsDto.size))
-            .take(pageOptionsDto.size);
+        qb.skip(getSkip(query.page, query.size))
+            .take(query.size);
 
         const [entities, itemCount] = await qb.getManyAndCount();
 
@@ -123,7 +135,7 @@ export class BookingsRepository {
             entities,
             new PageMetaDto({
                 itemCount,
-                pageOptionsDto,
+                pageOptionsDto: query,
             }),
         );
     }

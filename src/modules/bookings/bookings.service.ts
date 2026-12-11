@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DataRes, PageDto, PageOptionsDto } from 'src/common/dtos/respones.dto';
+import { DataRes, PageDto } from 'src/common/dtos/respones.dto';
 import { BookingStatus } from 'src/common/helpers/enum';
 import { ErrorMes } from 'src/common/helpers/errorMessage';
 import { UsersRepository } from '../users/users.repository';
@@ -12,6 +12,8 @@ import { QueryCTVBookingDto } from './dto/query-ctv-booking.dto';
 import { QueryMyBookingDto } from './dto/query-my-booking.dto';
 import { UpdateBookingDto } from './dto/update-booking.dto';
 import { Booking } from './entities/booking.entity';
+import { generateCode } from 'src/common/helpers/utils';
+import { QueryBookingDto } from './dto/query-booking.dto';
 
 @Injectable()
 export class BookingsService {
@@ -25,7 +27,10 @@ export class BookingsService {
     dto: CreateBookingDto,
   ): Promise<DataRes<Booking>> {
     try {
+      const bookingCode = generateCode();
+
       const booking = await this.bookingsRepository.createBooking({
+        booking_code: bookingCode,
         rental_id: dto.rental_id,
         room_id: dto.room_id,
         customer_name: dto.customer_name.trim(),
@@ -53,32 +58,61 @@ export class BookingsService {
         return DataRes.failed(ErrorMes.BOOKING_UPDATE);
       }
 
-      if (detail.is_paid_commission && !dto.is_paid_commission) {
-        return DataRes.failed("Không thể cập nhật từ đã trả sang chưa trả");
+      // Chỉ chặn khi client chủ động gửi false
+      if (detail.is_paid_commission && dto.is_paid_commission === false) {
+        return DataRes.failed('Không thể cập nhật từ đã trả sang chưa trả');
       }
 
-      const booking = await this.bookingsRepository.updateBooking(
-        id,
-        {
-          rental_id: dto.rental_id ?? detail.rental_id,
-          room_id: dto.room_id ?? detail.room_id,
-          customer_name: dto.customer_name ?? detail?.customer_name,
-          customer_phone: dto.customer_phone ?? detail?.customer_phone,
-          referrer_phone: dto.referrer_phone ?? detail?.referrer_phone,
-          customer_note: dto.customer_note ?? detail?.customer_note,
-          admin_note: dto.admin_note ?? detail?.admin_note,
-          viewing_at: dto.viewing_at ?? detail?.viewing_at,
-          status: dto.status ?? detail?.status,
-          is_paid_commission: dto.is_paid_commission ?? detail?.is_paid_commission
-        },
-      );
+      if (
+        detail.is_paid_commission &&
+        dto.referrer_phone !== undefined &&
+        (dto.referrer_phone?.trim() || null) !== detail.referrer_phone
+      ) {
+        return DataRes.failed('Không thể đổi SĐT CTV khách khi đã chi hoa hồng');
+      }
 
+      // Chỉ đưa vào patch những field client có gửi (khác undefined)
+      const patch: Partial<Booking> = {};
+
+      if (dto.customer_name !== undefined && dto.customer_name !== null) {
+        patch.customer_name = dto.customer_name.trim();
+      }
+      if (dto.customer_phone !== undefined && dto.customer_phone !== null) {
+        patch.customer_phone = dto.customer_phone.trim();
+      }
+      if (dto.viewing_at !== undefined && dto.viewing_at !== null) {
+        patch.viewing_at = dto.viewing_at;
+      }
+      if (dto.status !== undefined && dto.status !== null) {
+        patch.status = dto.status;
+      }
+      if (dto.is_paid_commission !== undefined && dto.is_paid_commission !== null) {
+        patch.is_paid_commission = dto.is_paid_commission;
+      }
+
+      // Field nullable: '' hoặc null => xoá (null)
+      if (dto.customer_note !== undefined) {
+        patch.customer_note = dto.customer_note?.trim() || null;
+      }
+      if (dto.admin_note !== undefined) {
+        patch.admin_note = dto.admin_note?.trim() || null;
+      }
+      if (dto.referrer_phone !== undefined) {
+        patch.referrer_phone = dto.referrer_phone?.trim() || null;
+      }
+
+      if (Object.keys(patch).length === 0) {
+        return DataRes.success(detail); // không có gì để cập nhật
+      }
+
+      const booking = await this.bookingsRepository.updateBooking(id, patch);
       if (!booking) {
         return DataRes.failed(ErrorMes.BOOKING_UPDATE);
       }
 
       return DataRes.success(booking);
     } catch (error) {
+      console.error('[BookingsService][update]', error);
       return DataRes.failed(ErrorMes.BOOKING_UPDATE);
     }
   }
@@ -100,13 +134,14 @@ export class BookingsService {
   }
 
   async getBookings(
-    pageOptionsDto: PageOptionsDto,
+    query: QueryBookingDto,
   ): Promise<DataRes<PageDto<Booking>>> {
     try {
-      const bookings = await this.bookingsRepository.getBookings(pageOptionsDto);
+      const bookings = await this.bookingsRepository.getBookings(query);
 
       return DataRes.success(bookings);
     } catch (error) {
+      console.error('[BookingsService][getBookings]', error);
       return DataRes.failed(ErrorMes.BOOKING_GET_LIST);
     }
   }
@@ -131,7 +166,10 @@ export class BookingsService {
     dto: CreateBookingPublicDto,
   ): Promise<DataRes<any>> {
     try {
+      const bookingCode = generateCode();
+
       const booking = await this.bookingsRepository.createBooking({
+        booking_code: bookingCode,
         room_id: dto.room_id,
         rental_id: dto.rental_id,
         customer_name: dto.customer_name,

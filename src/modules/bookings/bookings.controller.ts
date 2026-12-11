@@ -32,6 +32,7 @@ import { QueryMyBookingDto } from './dto/query-my-booking.dto';
 import { UpdateBookingDto } from './dto/update-booking.dto';
 import { Booking } from './entities/booking.entity';
 import { QueryCTVBookingDto } from './dto/query-ctv-booking.dto';
+import { QueryBookingDto } from './dto/query-booking.dto';
 
 @Controller('bookings')
 export class BookingsController {
@@ -86,9 +87,9 @@ export class BookingsController {
   @Get('admintra')
   @Auth(PERMISSIONS.bookings.read)
   async getBookings(
-    @Query() pageOptionsDto: PageOptionsDto,
+    @Query() query: QueryBookingDto,
   ): Promise<DataRes<PageDto<Booking>>> {
-    return this.bookingsService.getBookings(pageOptionsDto);
+    return this.bookingsService.getBookings(query);
   }
 
   @Get(':id/admintra')

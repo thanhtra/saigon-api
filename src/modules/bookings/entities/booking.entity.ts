@@ -10,6 +10,7 @@ import {
 } from 'typeorm';
 
 @Entity('bookings')
+@Index(['booking_code'])
 @Index(['rental_id'])
 @Index(['room_id'])
 @Index(['status'])
@@ -17,6 +18,8 @@ import {
 @Index(['room_id', 'viewing_at'])
 @Index(['is_paid_commission'])
 export class Booking extends BaseEntity {
+    @Column({ type: 'text', nullable: true })
+    booking_code: string;
 
     @Column()
     rental_id: string;

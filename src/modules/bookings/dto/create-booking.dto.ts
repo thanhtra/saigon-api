@@ -1,13 +1,15 @@
-import { IsDateString, IsEnum, IsNotEmpty, IsOptional, IsPhoneNumber, IsString, Matches } from 'class-validator';
+import { IsEnum, IsNotEmpty, IsOptional, IsPhoneNumber, IsString, Matches } from 'class-validator';
 import { DATETIME_LOCAL_REGEX } from 'src/common/helpers/constants';
 import { BookingStatus } from 'src/common/helpers/enum';
 
 export class CreateBookingDto {
+    @IsString()
+    @IsNotEmpty()
+    booking_code: string;
 
     @IsString()
     @IsNotEmpty()
     room_id: string;
-
 
     @IsString()
     @IsNotEmpty()
