@@ -33,6 +33,7 @@ import { Booking } from './entities/booking.entity';
 import { QueryCTVBookingDto } from './dto/query-ctv-booking.dto';
 import { QueryBookingDto } from './dto/query-booking.dto';
 import { QueryDemandsDto } from './dto/query-demands.dto';
+import { CreateCustomerDemandDto } from './dto/create-customer-demand.dto';
 
 @Controller('bookings')
 export class BookingsController {
@@ -48,6 +49,15 @@ export class BookingsController {
     @Body() dto: CreateBookingPublicDto,
   ): Promise<DataRes<any>> {
     return this.bookingsService.customerCreate(dto);
+  }
+
+  @Post('customer/demand')
+  @Public()
+  @Throttle(5, 60) // 5 requests / minute / IP
+  async createCustomerDemandPublic(
+    @Body() dto: CreateCustomerDemandDto,
+  ): Promise<DataRes<any>> {
+    return this.bookingsService.createCustomerDemandPublic(dto);
   }
 
 

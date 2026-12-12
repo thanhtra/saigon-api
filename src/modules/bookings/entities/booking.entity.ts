@@ -21,18 +21,18 @@ export class Booking extends BaseEntity {
     @Column({ type: 'text', nullable: true })
     booking_code: string;
 
-    @Column()
-    rental_id: string;
+    @Column({ type: 'uuid', nullable: true })
+    rental_id?: string | null;
 
-    @Column()
-    room_id: string;
+    @Column({ type: 'uuid', nullable: true })
+    room_id?: string | null;
 
     @ManyToOne(() => Room, {
-        nullable: false,
+        nullable: true,
         onDelete: 'RESTRICT',
     })
     @JoinColumn({ name: 'room_id' })
-    room: Room;
+    room?: Room | null;
 
     @Column({ length: 150 })
     customer_name: string;

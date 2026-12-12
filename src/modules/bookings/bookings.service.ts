@@ -16,6 +16,7 @@ import { generateCode } from 'src/common/helpers/utils';
 import { QueryBookingDto } from './dto/query-booking.dto';
 import { QueryDemandsDto } from './dto/query-demands.dto';
 import { DemandItemDto } from './dto/dto';
+import { CreateCustomerDemandDto } from './dto/create-customer-demand.dto';
 
 @Injectable()
 export class BookingsService {
@@ -195,6 +196,39 @@ export class BookingsService {
     } catch (error) {
       return DataRes.failed(
         'Đặt lịch xem phòng thất bại',
+      );
+    }
+  }
+
+  async createCustomerDemandPublic(
+    dto: CreateCustomerDemandDto,
+  ): Promise<DataRes<any>> {
+    try {
+      const bookingCode = generateCode();
+
+      const booking = await this.bookingsRepository.createBooking({
+        booking_code: bookingCode,
+        customer_name: dto.customer_name,
+        customer_phone: dto.customer_phone.trim(),
+        customer_note: dto.customer_note,
+        viewing_at: dto.viewing_at,
+        referrer_phone: dto.referrer_phone ? dto.referrer_phone.trim() : null,
+        status: BookingStatus.Request,
+      });
+
+      const user = await this.usersRepository.findOneUserByPhone(dto.customer_phone);
+
+      return DataRes.success({
+        ...booking,
+        user_exists: !!user,
+        prefill: user ? null : {
+          name: dto.customer_name,
+          phone: dto.customer_phone
+        }
+      });
+    } catch (error) {
+      return DataRes.failed(
+        'Tạo nhu cầu thất bại',
       );
     }
   }

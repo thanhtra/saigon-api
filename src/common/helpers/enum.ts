@@ -69,7 +69,9 @@ export enum BookingStatus {
     MovedIn = 'moved_in',           // ✅ Đã vào ở
     Cancelled = 'cancelled',       // Khách huỷ
     NoShow = 'no_show',             // Khách không đến
-    Request = 'request'            // Nhu cầu tìm phòng
+    Request = 'request',            // Nhu cầu mới
+    RequestRoom = 'request_room',   // Nhu cầu tìm phòng
+    RequestLand = 'request_land'    // Nhu cầu tìm nhà
 }
 
 export enum CommissionStatus {

@@ -80,27 +80,32 @@ export class BookingsRepository {
             `
             CASE booking.status
                 WHEN :pending THEN 1
-                WHEN :confirmed THEN 2
-                WHEN :completed THEN 3
-                WHEN :deposited THEN 4
-                WHEN :movedIn THEN 5
-                WHEN :noShow THEN 6
-                WHEN :cancelled THEN 7
-                WHEN :request THEN 8
-                ELSE 9
+                WHEN :request THEN 2
+                WHEN :request_room THEN 3
+                WHEN :request_land THEN 4
+                WHEN :confirmed THEN 5
+                WHEN :completed THEN 6
+                WHEN :deposited THEN 7
+                WHEN :movedIn THEN 8
+                WHEN :noShow THEN 9
+                WHEN :cancelled THEN 10
+                ELSE 11
             END
             `,
             'status_priority',
         ).setParameters({
             pending: BookingStatus.Pending,
+            request: BookingStatus.Request,
+            request_room: BookingStatus.RequestRoom,
+            request_land: BookingStatus.RequestLand,
             confirmed: BookingStatus.Confirmed,
             completed: BookingStatus.Completed,
             deposited: BookingStatus.Deposited,
             movedIn: BookingStatus.MovedIn,
             noShow: BookingStatus.NoShow,
             cancelled: BookingStatus.Cancelled,
-            request: BookingStatus.Request
         });
+
 
         qb.addSelect(
             `
@@ -329,7 +334,7 @@ export class BookingsRepository {
                 'booking.viewing_at',
             ])
             .where('booking.status = :status', {
-                status: BookingStatus.Request,
+                status: BookingStatus.RequestRoom,
             });
 
         if (query.key_search) {
