@@ -351,7 +351,8 @@ export class RoomsRepository {
             qb.andWhere(
                 `
                 (
-                    room.room_code ILIKE :q
+                    room.title ILIKE :q
+                    OR room.room_code ILIKE :q
                     OR room.price::text ILIKE :q
                     OR rental.address_detail ILIKE :q
                     OR created_by_user.phone ILIKE :q
